@@ -31,16 +31,16 @@ async function boot(){
  if(!k)try{k=localStorage.getItem('dkc3-v2')}catch{}
  if(!k){$('msg').textContent='Abra o link completo da conversa para iniciar o jogo.';return}
  const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(k.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
- const res=await fetch('./jogo.bin');
+ const res=await fetch('./jogo.bin?v=4');
  if(!res.ok)throw Error('Download');
  const bytes=new Uint8Array(await res.arrayBuffer());
- const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
+ if(bytes.length!==3193254)throw Error('Tamanho incorreto '+bytes.length);const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
  rom=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
  if(rom.byteLength!==4194304)throw Error('Arquivo incompleto');
  try{localStorage.setItem('dkc3-v2',k)}catch{}
  $('home').hidden=true;$('stage').hidden=false;
  await flat();
- }catch(e){console.error(e);$('msg').textContent='Falha ao carregar. Confira sua conexão e abra o link completo.';$('play').hidden=false}
+ }catch(e){console.error(e.name,e.message);$('msg').textContent='Falha ao carregar. Confira sua conexão e abra o link completo.';$('play').hidden=false}
 }
 async function flat(){
  const game=$('game');game.className='flat';game.textContent='Carregando Super Nintendo…';
