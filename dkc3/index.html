@@ -53,6 +53,7 @@ svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke
 #actions{display:grid;gap:8px;grid-template-columns:1fr 1fr}
 #actions button{min-height:43px;border-radius:13px;grid-column:span 2;font:700 14px system-ui;padding:8px 10px;background:#ffffff10;box-shadow:inset 0 0 0 1px #ffffff14}
 #actions .main{background:#ffcf59;color:#30230d}
+#actions .duo{background:#19534d;color:#a6ffe2;box-shadow:inset 0 0 0 1px #84ffcb44}
 #actions .google{background:#fff;color:#142132}
 #actions .half{grid-column:span 1;font-size:13px}
 #actions button:active{filter:brightness(.84)}
@@ -70,7 +71,7 @@ svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke
 <div class="row l lower"><button data-k="2">SELECT</button></div><div class="row r lower"><button data-k="3">START</button></div>
 <button id="profile" aria-label="Conta e progresso">☰ Menu</button><div id="toast" hidden role="status"></div>
 <div id="shade" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading8">
-<div id="brand"><img alt="" src="./icon192.png"><div><small>DKC 3 • BRASIL</small><h2 id="heading8"></h2></div></div>
+<div id="brand"><img alt="" src="./icon192.png"><div><small>DKC 3 • BRASIL  /  V9</small><h2 id="heading8"></h2></div></div>
 <div id="info" role="status"></div><div id="actions"></div><div id="hint8"></div></section></div></div><script>
 let rom,m,frame=0,fps=60,img;
 const $=id=>document.getElementById(id);
@@ -117,9 +118,10 @@ function update(){
  for(const k of keys)next|=1<<k;
  if(next)active=true;queued|=next&~mask;mask=next;
  buttons.forEach(b=>b.classList.toggle('on',!!(mask&(1<<b.dataset.k))));
- if(hold&&(mask&0x30b))begin()
+ input9();if(hold&&(mask&0x30b)&&!duo?.remote)begin()
 }
 function begin(){
+ if(duo&&!duo.host)return;
  if(!hold||paused)return;active=true;
  hold=false;$('notice').hidden=true;clock=0;acc=0;queued=0;startFrames=6;unlock()
 }
@@ -203,6 +205,7 @@ function currentSram(){
  return btoa(String.fromCharCode(...m.HEAPU8.subarray(p,p+n)))
 }
 function save(){
+ if(duo)return;
  if(!playing||frame<=1500||!record||checkpointing||conflict)return;
  const val=currentSram();if(val===lastSave)return;
  lastSave=val;record={...record,sram:val,state:"",time:Date.now(),dirty:true};store8();sync8()
@@ -210,6 +213,7 @@ function save(){
 function b64(a){let s='';for(let i=0;i<a.length;i+=16384)s+=String.fromCharCode(...a.subarray(i,i+16384));return btoa(s)}
 const bytes8=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
 async function checkpoint(manual=false){
+ if(duo)return;
  if(!playing||hold||!m||checkpointing||conflict||frame<=1500)return;
  if(!manual&&(!active||frame-frameSaved<600))return;
  checkpointing=true;
@@ -330,11 +334,13 @@ function launch8(){
 function installAction(){return installEvent&&['Instalar aplicativo',async()=>{const event=installEvent;installEvent=null;await event.prompt();await event.userChoice;playing?menu8():welcome8()}]}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;if(!launched&&el('heading8').textContent==='Sua aventura')welcome8()});
 function menu8(text){
+ if(duo)return roomMenu9();
  if(conflict)return resolve8();
  if(!playing)return;
  const stat=uid?(cloudError||(busy||record.dirty?'Sincronizando…':record.rev?'Sincronizado • '+date8(record):'Pronto para sincronizar')):'Somente neste aparelho';
  dialog('Minha partida',text||((user?.email?user.email+' · ':'')+stat),[
  [hold?'Ir ao título':'Voltar ao jogo',close8,'main'],
+ ['História online • Dupla',lobby9,'duo'],
  !hold&&['Salvar agora',checkpointing?null:async()=>{dialog('Salvando…','Guardando este ponto.',[]);const saving=checkpoint(true);await timed(saving,4500).catch(()=>{});if(!conflict)menu8()},'half'],
  record.state&&['Retomar • '+date8(record),()=>{if(hold||confirm('Voltar ao último ponto salvo?'))resume8()},hold?'':'half'],
  uid?['Sincronizar',busy?null:async()=>{if(!record.dirty&&record.sram){record.dirty=true;store8()}await sync8();if(!conflict)menu8()},'half']:['Entrar com Google',login8,'google'],
@@ -360,12 +366,16 @@ function paint(){
  if(dirty&&!document.hidden){dirty=false;draw()}
 }
 function tick(){
+ if(duo){if(duo.dead||duo.freeze)return;if(!duo.host)return mirror9(duo)}
  const now=performance.now();
  if(document.hidden||hold||paused){clock=0;return}
  acc+=clock?Math.min(180,now-clock)*fps/1000:1;clock=now;
  let count=Math.min(10,Math.floor(acc));if(!count)return;acc-=count;
  while(count--){
- const n=step(startFrames>0?8:mask|queued,count);if(startFrames>0)startFrames--;queued=0;
+ const d=duo;
+ const bits=startFrames>0?8:d?.remote?((Date.now()-d.inputAt<1750?d.buttons:0)|d.press):mask|queued;
+ if(d&&d.peer){d.press=0;d.out.push(bits);if(d.out.length===3){send9(d,{t:'frames',epoch:d.epoch,seq:d.seq++,bits:d.out});d.out=[]}}
+ const n=step(bits,count);if(startFrames>0)startFrames--;queued=0;
  try{audio(n)}catch{muted=true}
  }
  dirty=true
@@ -403,6 +413,237 @@ async function boot(){
  
  await flat();
  }catch(e){console.error(e.name,e.message);$('msg').textContent='Falha ao carregar. Confira sua conexão e abra o link completo.';$('play').hidden=false}
+}
+
+let duo=null,token9='',client9;
+const base9='https://hjzfffxslkkxdhatqtqv.supabase.co',pub9='sb_publishable__Q7HdwTuogeRwQ1Bt6h8Dw_3uUu1ajF',sid9=crypto.randomUUID();
+async function rpc9(op,args={}){
+ const reply=await fetch(base9+'/rest/v1/rpc/story',{method:'POST',headers:{apikey:pub9,'Content-Type':'application/json'},body:JSON.stringify({op,token:token9,sessionid:sid9,...args}),signal:AbortSignal.timeout(13000)});
+ const obj=await reply.json();if(!reply.ok)throw Error(obj.message);return obj
+}
+async function identity9(){
+ if(!uid||auth.currentUser?.uid!==uid)throw Error('login');
+ if(token9)return;
+ const r=sdk.ref(db,'duoKeys/'+uid);
+ let k=(await sdk.get(r)).val();
+ if(!k){const fresh=crypto.randomUUID();k=(await sdk.runTransaction(r,x=>x||fresh,{applyLocally:false})).snapshot.val()}
+ if(!k)throw Error();token9=k
+}
+const stamp9=t=>t?date8({time:Date.parse(t)}):'Nova aventura';
+function fail9(e){
+ const msg=({unavailable:'Código inválido, já usado ou da sua própria sala.',limit:'Você já criou oito campanhas. Escolha uma delas.',expired:'A sessão mudou de aparelho.',conflict:'Há um ponto mais recente no servidor.'})[e.message]||'Não foi possível conectar à campanha. Confira a internet e tente novamente.';
+ dialog('História online',msg,[['Tentar novamente',()=>duo?location.reload():lobby9(),'main'],['Voltar',()=>duo?location.reload():menu8()]])
+}
+async function lobby9(){
+ if(!uid)return dialog('História online','Cada jogador precisa entrar com sua própria conta Google.',[['Entrar com Google',login8,'google'],['Testar conexão',netCheck9],['Voltar',()=>menu8()]]);
+ dialog('Minhas duplas','Buscando suas campanhas…',[]);
+ try{
+ await timed(identity9());const rows=await rpc9('list');
+ dialog('História online','Cada dupla tem seu próprio progresso. Entre na mesma sala para jogar ao vivo.',[
+ ...rows.map(x=>['Dupla '+x.id.slice(0,5).toUpperCase()+' · '+(x.paired?stamp9(x.saved):'Convidar amigo'),()=>enter9(x.id),'duo']),
+ ['Criar campanha',()=>enter9(null,'new'),'main'],['Testar conexão',netCheck9],['Usar convite',()=>{const code=prompt('Cole o código da dupla')?.trim().toUpperCase();if(code)enter9(null,'join',code)},'half'],['Voltar',()=>menu8(),'half']
+ ],'O primeiro a abrir hospeda a partida. O outro entra ao vivo. Vocês também podem continuar em horários diferentes.')
+ }catch(e){fail9(e)}
+}
+async function snapshot9(){
+ const n=m._s9xwasm_state_size(),p=m._s9xwasm_state_save();if(!p||!n||n>2100000)throw Error();
+ const stream=new Blob([m.HEAPU8.slice(p,p+n)]).stream().pipeThrough(new CompressionStream('gzip'));
+ const part={sram:currentSram(),hold,startFrames};
+ part.state=b64(new Uint8Array(await new Response(stream).arrayBuffer()));return JSON.stringify(part)
+}
+async function restore9(raw){
+ const s=JSON.parse(raw),z=new Blob([bytes8(s.state)]).stream().pipeThrough(new DecompressionStream('gzip'));
+ const a=new Uint8Array(await new Response(z).arrayBuffer());if(!a.length||a.length>2100000)throw Error('state');
+ const p=m._malloc(a.length);try{m.HEAPU8.set(a,p);if(!m._s9xwasm_state_load(p,a.length))throw Error('state')}finally{m._free(p)}
+ const ram=bytes8(s.sram);if(ram.length!==m._s9xwasm_sram_size())throw Error();m.HEAPU8.set(ram,m._s9xwasm_sram_ptr());
+ hold=!!s.hold;startFrames=s.startFrames||0;$('notice').hidden=!hold;clock=acc=0;clearInput()
+}
+async function enter9(room,op,code){
+ unlock();dialog('Abrindo a dupla','Preparando a história…',[]);
+ try{
+ if(checkpointing||busy||conflict)return menu8('Aguarde a sincronização.');
+ if(!hold){if(checkpointing||busy||conflict)return menu8('Aguarde o salvamento da partida solo.');await timed(checkpoint(true),6500);if(conflict)return resolve8();if(frameSaved!==frame)return menu8('Salve a partida solo antes de entrar.')}
+ await setup9();
+ if(op)room=(await rpc9(op,{code})).id;
+ const x=await rpc9('open',{room});
+ if(!x.mine&&x.same)return dialog('Partida em uso','Feche a sala no outro aparelho e aguarde até 24 segundos.',[['Voltar',lobby9]]);
+ const d=duo={...x,host:x.mine,peer:'',last:0,remote:false,buttons:0,press:0,seq:0,q:[],out:[],ready:false,lease:Date.now(),savedFrame:-1};
+ $('notice').hidden=true;hold=false;startFrames=0;clearInput();
+ if(d.host){
+ if(x.point){await restore9(x.point);d.savedFrame=frame}
+ else{
+ m.HEAPU8.fill(255,m._s9xwasm_sram_ptr(),m._s9xwasm_sram_ptr()+m._s9xwasm_sram_size());m._s9xwasm_reset();
+ for(let j=0;j<1500;j++)step(0,j!==1499);
+ hold=true;$('notice').hidden=false;draw()
+ }
+ d.ready=true
+ }
+ d.point=null;wire9(d);if(d.host)roomMenu9();else wait9();
+ }catch(e){fail9(e)}
+}
+function wait9(){dialog('Conectando à dupla','Buscando a tela do outro jogador…',[['Reabrir campanha',()=>location.reload()]])}
+function label9(){
+ const d=duo;if(!d)return;
+ $('profile').textContent=d.peer?(d.host!==d.remote?'Sua vez':'Amigo'):'Dupla';
+ $('profile').style.setProperty('--status',d.peer?'#68e6af':'#ffcf59')
+}
+function send9(d,p){
+ if(!d.online||d.dead)return;
+ d.ch.send({type:'broadcast',event:'game',payload:{...p,from:sid9,to:d.peer}}).catch(()=>{})
+}
+function wire9(d){
+ d.ch=client9.channel('story-'+d.channel,{config:{broadcast:{self:false}}});
+ d.ch.on('broadcast',{event:'game'},({payload:p})=>{if(!d.dead&&(!p.to||p.to===sid9))receive9(d,p)}).subscribe(s=>{
+ d.online=s==='SUBSCRIBED';
+ if(d.online&&!d.host)hello9(d);
+ if(!d.online&&d.peer)tell('Reconectando à dupla…')
+ });
+ d.pulse=setInterval(()=>{
+ if(auth.currentUser?.uid!==uid)return stopped9(d);
+ const age=Date.now()-d.last;
+ if(d.host){
+ if(Date.now()-d.lease>21500)return stopped9(d);
+ if(d.peer&&age>6500){d.peer='';d.remote=false;d.buttons=d.press=0;label9();tell('Amigo desconectado. Controle com você.');if(paused)roomMenu9()}
+ if(d.peer&&d.out.length&&(paused||document.hidden)){send9(d,{t:'frames',epoch:d.epoch,seq:d.seq++,bits:d.out});d.out=[]}
+ if(d.peer)send9(d,{t:'ping',r:d.remote,paused:paused||document.hidden,saved:d.saved})
+ }else if(!d.peer||age>5000||(!d.ready&&Date.now()-d.attempt>6000)){if(d.ready){d.ready=false;wait9()}d.peer='';hello9(d)}
+ else send9(d,{t:'pong',b:paused?0:mask})
+ },1200);
+ if(d.host){
+ d.renew=setInterval(async()=>{try{const a=await rpc9('beat',{room:d.id});d.lease=Date.now();d.code=a.code}catch(e){if(e.message==='expired')stopped9(d)}},6500);
+ d.auto=setInterval(()=>save9(d),45000)
+ }
+ label9()
+}
+function stopped9(d){
+ if(d.dead)return;d.dead=true;clearInterval(d.renew);clearInterval(d.auto);clearInterval(d.pulse);
+ dialog('Sessão encerrada','Reabra a campanha para continuar do último ponto compartilhado.',[['Voltar ao início',()=>location.reload(),'main']])
+}
+function hello9(d){d.attempt=Date.now();send9(d,{t:'hello'})}
+async function receive9(d,p){
+ if(d.peer&&p.from!==d.peer)return;
+ if(d.host&&p.t==='hello'){
+ if(d.sending)return;
+ d.last=Date.now();d.peer=p.from;d.code=null;d.sending=true;label9();
+ const was=paused;d.freeze=true;
+ try{
+ const raw=await snapshot9(),n=Math.ceil(raw.length/36000);
+ d.out=[];d.seq=0;d.epoch=crypto.randomUUID();
+ for(let i=0;i<n;i++)send9(d,{t:'part',i,n,v:raw.slice(i*36000,(i+1)*36000),epoch:d.epoch,r:d.remote});
+ if(was&&paused&&$('heading8').textContent.startsWith('Dupla'))roomMenu9();
+ tell('Amigo conectado')
+ }catch{tell('Falha ao enviar a partida.')}finally{d.freeze=d.sending=false;clock=0}
+ return
+ }
+ if(d.host){
+ if(!d.peer)return;
+ d.last=Date.now();
+ if(p.t==='input'||p.t==='pong'){d.buttons=p.b&4095;d.inputAt=Date.now();if(d.remote&&p.t==='input'){d.press|=p.press&4095;if(hold&&(d.press&0x30b))begin()}}
+ if(p.t==='ask')tell('Seu amigo pediu o controle. Abra o menu para passar.')
+ if(p.t==='give')turn9(d,false);
+ if(p.t==='save')save9(d,true).then(ok=>{if(ok)send9(d,{t:'saved',saved:d.saved})});
+ if(p.t==='bye')d.last=0;
+ return
+ }
+ if(p.t==='part'){
+ if(!p.i){d.attempt=Date.now();d.peer=p.from;d.parts=[];d.q=[];d.ready=false;d.epoch=p.epoch;d.seq=0;d.remote=p.r}
+ if(p.epoch!==d.epoch||!d.parts)return;
+ d.last=Date.now();d.parts[p.i]=p.v;
+ if(p.i===p.n-1){
+ try{await restore9(d.parts.join(''));if(d.epoch!==p.epoch||d.dead)return;d.ready=true;d.parts=null;close8();label9();tell(d.remote?'Você está no controle':'Conectado • seu amigo começa')}
+ catch{d.peer='';wait9()}
+ }
+ return
+ }
+ if(!d.peer)return;d.last=Date.now();
+ if(p.t==='bye')return stopped9(d);
+ if(p.t==='saved'){d.saved=p.saved;tell('Campanha salva para os dois')}
+ if(p.t==='ping'||p.t==='turn'){
+ if(d.remote!==p.r){clearInput();d.remote=p.r;label9();tell(p.r?'Sua vez!':'Controle com seu amigo')}
+ if(p.t==='ping'){d.saved=p.saved;if(p.paused!==d.frozen){d.frozen=p.paused;if(p.paused)tell('Seu amigo pausou a partida')}}
+ }
+ if(p.t==='frames'&&d.epoch===p.epoch){
+ if(p.seq!==d.seq++||d.q.length>180){d.ready=false;d.peer='';wait9();hello9(d);return}
+ d.q.push(...p.bits)
+ }
+}
+function turn9(d,r){
+ d.remote=r;d.buttons=d.press=0;clearInput();label9();send9(d,{t:'turn',r});tell(r?'Controle com seu amigo':'Sua vez!')
+}
+function input9(){
+ const d=duo;if(!d||d.host||!d.ready||!d.remote)return;
+ send9(d,{t:'input',b:mask,press:queued});queued=0
+}
+function mirror9(d){
+ if(!d.ready||document.hidden||!d.q.length){clock=0;return}
+ hold=false;$('notice').hidden=true;
+ const now=performance.now();acc+=clock?Math.min(100,now-clock)*fps/1000:1;clock=now;
+ let n=Math.min(d.q.length,Math.floor(acc)+(d.q.length>7?2:0),10);acc=Math.max(0,acc-n);
+ while(n--){const samples=step(d.q.shift(),n);if(!paused)try{audio(samples)}catch{}dirty=true}
+}
+async function save9(d,force=false){
+ if(d.dead||!d.ready||!d.host||hold)return false;
+ if(d.saving){await d.saving;return d.savedFrame===frame||save9(d,force)}
+ if(d.savedFrame===frame)return true;
+ const at=frame;
+ d.saving=(async()=>{
+ try{
+ const point=await snapshot9();
+ const x=await rpc9('save',{room:d.id,version:d.rev,point});
+ d.rev=x.rev;d.saved=x.saved;d.savedFrame=at;d.lease=Date.now();send9(d,{t:'saved',saved:d.saved});
+ if(force)tell('Campanha salva para os dois');return true
+ }catch(e){if(['expired','conflict'].includes(e.message))stopped9(d);else tell('Falha ao salvar a dupla. Tente novamente.');return false}
+ })();
+ try{return await d.saving}finally{d.saving=null}
+}
+async function leave9(d){
+ dialog('Saindo da dupla','Guardando o progresso…',[]);
+ if(d.host&&!hold&&!await save9(d,true)){
+ if(d.dead)return;
+ if(!confirm('Falha ao salvar. Sair sem guardar as últimas ações?'))return roomMenu9()
+ }
+ send9(d,{t:'bye'});d.dead=true;clearInterval(d.renew);clearInterval(d.auto);clearInterval(d.pulse);
+ if(d.host)await rpc9('exit',{room:d.id}).catch(()=>{});
+ location.reload()
+}
+function roomMenu9(){
+ const d=duo;if(d.dead)return;
+ if(!d.ready)return wait9();
+ const invite=d.code,tag=invite?'Convite • '+invite:d.peer?(d.host!==d.remote?'Sua vez':'Seu amigo está jogando'):'Aguardando seu amigo';
+ dialog('Dupla '+d.id.slice(0,5).toUpperCase(),tag+' · '+stamp9(d.saved),[
+ [hold?'Ir ao título':'Voltar ao jogo',()=>{unlock();close8()},'main'],
+ invite&&['Copiar código',async()=>{try{await navigator.clipboard.writeText(invite);tell('Código copiado')}catch{prompt('Copie o convite',invite)}}],
+ d.peer&&[d.host?(d.remote?'Pegar controle':'Passar controle'):(d.remote?'Devolver controle':'Pedir controle'),()=>{if(d.host)turn9(d,!d.remote);else send9(d,{t:d.remote?'give':'ask'});close8()}],
+ !hold&&[d.host?'Salvar agora':'Pedir para salvar',async()=>{if(!d.host){send9(d,{t:'save'});return close8()}dialog('Salvando…','Guardando a história da dupla.',[]);const ok=await save9(d,true);if(!d.dead){roomMenu9();if(!ok)$('info').textContent='Falha ao salvar. Tente novamente.'}},'half'],
+ ['Sair da sala',()=>leave9(d),'half']
+ ],'Escolham 1 jogador no jogo e alternem o controle pelo menu. Salvamento a cada 45 s. Sair mantém a sala e a dupla.')
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&duo?.host)save9(duo)});
+async function setup9(){
+ if(client9)return;
+ if(!window.supabase)await timed(new Promise((resolve,reject)=>{
+ const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';
+ script.onload=resolve;script.onerror=reject;document.head.append(script)
+ }));
+ client9=makeClient9()
+}
+function makeClient9(){return window.supabase.createClient(base9,pub9,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:crypto.randomUUID()},realtime:{params:{eventsPerSecond:50}}})}
+async function netCheck9(){
+ dialog('Teste de conexão','Verificando o servidor e os comandos ao vivo…',[]);
+ let stage='rede',other,a,b;
+ try{
+ await setup9();stage='banco';
+ await rpc9('list',{token:crypto.randomUUID()});
+ stage='canal ao vivo';other=makeClient9();
+ const tag='test-'+crypto.randomUUID();a=client9.channel(tag);b=other.channel(tag);
+ let done;const pong=new Promise(ok=>done=ok);
+ b.on('broadcast',{event:'ping'},()=>b.send({type:'broadcast',event:'pong',payload:{ok:true}}));
+ a.on('broadcast',{event:'pong'},()=>done());
+ await timed(Promise.all([a,b].map(ch=>new Promise(ok=>ch.subscribe(s=>{if(s==='SUBSCRIBED')ok()})))),11000);
+ const t=performance.now();await a.send({type:'broadcast',event:'ping',payload:{ok:true}});await timed(pong,5000);
+ dialog('Servidor online','São Paulo · Banco disponível · Ida e volta dos comandos em '+Math.round(performance.now()-t)+' ms.',[['Voltar',lobby9,'main']])
+ }catch{dialog('Conexão indisponível','Falha ao verificar '+stage+'. Tente novamente em outra rede.',[['Voltar',lobby9]])}
+ finally{if(a)client9.removeChannel(a);if(b)other.removeChannel(b)}
 }
 
 start8();</script></html>
