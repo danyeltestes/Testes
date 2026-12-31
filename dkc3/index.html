@@ -9,7 +9,7 @@ body{margin:0;background:#0d121b;color:#f6f7fb;font:600 14px system-ui;overscrol
 canvas{width:100%;height:100%;position:absolute;inset:0;image-rendering:pixelated}
 #loading{z-index:1;text-align:center;padding:18px;max-width:350px;color:#bbcadc}
 strong{display:block;color:#ffd262;font:900 clamp(22px,5vw,42px) system-ui;letter-spacing:-1px;margin-bottom:10px}
-button{font:inherit;color:inherit;outline:none;cursor:pointer;border:0;background:none;padding:0}
+button{appearance:none;-webkit-appearance:none;font:inherit;color:inherit;outline:none;cursor:pointer;border:0;background:none;padding:0}
 button:focus-visible{outline:2px solid #ffe6a0;outline-offset:3px}
 #pad,#face{position:absolute;width:var(--u);height:var(--u);bottom:var(--base);border-radius:50%;background:linear-gradient(140deg,#0a101a,#273040);box-shadow:inset 2px 3px 6px #05080e99,1px 1px 1px #ffffff17}
 #pad{left:var(--edge)}#face{right:var(--edge)}
@@ -37,7 +37,7 @@ svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke
 @media(orientation:landscape) and (max-aspect-ratio: 17/10){#deck{--u:min(19vw,220px);--edge:1.8vw;--base:24%}.lower{bottom:8%}}
 </style>
 <div id="deck">
-<div id="screen"><canvas id="video" width="256" height="224"></canvas><div id="loading"><strong>DKC 3</strong><span id="msg">Preparando o jogo…</span><button id="play" hidden onclick="location.reload()">Tentar novamente</button></div><div id="notice" hidden>Pressione START</div></div>
+<div id="screen"><canvas id="video" width="256" height="224"></canvas><div id="loading"><strong>DKC 3</strong><span id="msg">Preparando o jogo…</span><button id="play" hidden onclick="location.reload()">Tentar novamente</button></div><div id="notice" hidden>Toque na tela ou aperte START</div></div>
 <div class="row l upper"><button data-k="10">L</button><button id="sound" aria-label="Som"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button></div>
 <div class="row r upper"><button id="full" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button><button data-k="11">R</button></div>
 <div id="pad" aria-label="Direcional"><button data-k="4" class="top" aria-label="Cima">▲</button><button data-k="5" class="bottom" aria-label="Baixo">▼</button><button data-k="6" class="left" aria-label="Esquerda">◀</button><button data-k="7" class="right" aria-label="Direita">▶</button></div>
@@ -73,7 +73,7 @@ async function init(){
  const ok=m._s9xwasm_load_rom(p,rom.byteLength);m._free(p);if(!ok)throw Error('Falha no jogo');
  m._s9xwasm_reset();fps=m._s9xwasm_framerate_micro()/1e6||60;
 }
-let ac,audioTime=0,muted=false,hold=false,clock=0,acc=0,mask=0,queued=0;
+let startFrames=0,ac,audioTime=0,muted=false,hold=false,clock=0,acc=0,mask=0,queued=0;
 const ctx=$('video').getContext('2d',{alpha:false}),buttons=[...document.querySelectorAll('[data-k]')],touches=new Map,keys=new Set;
 const keylist=['KeyX','KeyZ','ShiftRight','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyS','KeyA','KeyQ','KeyW'];
 function unlock(){
@@ -89,8 +89,13 @@ function update(){
  for(const k of keys)next|=1<<k;
  queued|=next&~mask;mask=next;
  buttons.forEach(b=>b.classList.toggle('on',!!(mask&(1<<b.dataset.k))));
- if(hold&&mask){hold=false;$('notice').hidden=true;clock=0;acc=0;queued=8}
+ if(hold&&(mask&0x309))begin()
 }
+function begin(){
+ if(!hold)return;
+ hold=false;$('notice').hidden=true;clock=0;acc=0;queued=0;startFrames=6;unlock()
+}
+$('screen').addEventListener('pointerdown',begin);
 function move(e){
  const t=touches.get(e.pointerId);if(!t)return;
  if(t.pad){
@@ -131,7 +136,7 @@ function audio(n){
 let lastSave='';
 const slot='dkc3.sram.v1';
 function save(){
- if(!m||!frame)return;
+ if(!m||frame<=1500)return;
  try{const p=m._s9xwasm_sram_ptr(),n=m._s9xwasm_sram_size();if(!p||!n)return;
  const val=btoa(String.fromCharCode(...m.HEAPU8.subarray(p,p+n)));if(val!==lastSave){localStorage.setItem(slot,val);lastSave=val}}catch{}
 }
@@ -142,7 +147,7 @@ function tick(now){
  acc+=clock?Math.min(70,now-clock)*fps/1000:1;clock=now;
  let count=Math.min(4,Math.floor(acc));if(!count)return;acc-=count;
  while(count--){
- const n=step(mask|queued,count);queued=0;
+ const n=step(startFrames>0?8:mask|queued,count);if(startFrames>0)startFrames--;queued=0;
  try{audio(n)}catch{muted=true}
  }
  draw()
@@ -155,16 +160,14 @@ async function flat(){
  else{const root=await navigator.storage.getDirectory(),dir=await (await root.getDirectoryHandle('snes9x')).getDirectoryHandle('dkc3-ptbr'),file=await (await dir.getFileHandle('sram.bin')).getFile();if(file.size===n)m.HEAPU8.set(new Uint8Array(await file.arrayBuffer()),addr)}
  }catch{}
  m._s9xwasm_reset();
- if(location.search.includes('frames'))return framesTest();
+ $('video').style.visibility='hidden';
+ for(let j=0;j<25;j++){
+  for(let i=0;i<60;i++)step(0,i<59);
+  $('msg').textContent='Abrindo o jogo… '+(j+1)*4+'%';
+  await new Promise(requestAnimationFrame)
+ }
+ draw();$('video').style.visibility='visible';hold=true;queued=0;$('notice').hidden=false;
  $('loading').hidden=true;requestAnimationFrame(tick);setInterval(save,5000)
-}
-async function framesTest(){
- const sheet=document.createElement('canvas');sheet.width=1000;sheet.height=800;sheet.style='position:fixed;top:0;left:0;width:min(100vw,125vh);height:auto;z-index:5';document.body.append(sheet);
- const c=sheet.getContext('2d');c.fillStyle='white';
- for(let j=0;j<30;j++){
- for(let i=0;i<60;i++)step(0,i<59);
- draw();const x=j%5*200,y=Math.floor(j/5)*132;c.drawImage($('video'),x,y,156,126);c.fillText(frame,x+157,y+50);
- await new Promise(requestAnimationFrame)}
 }
 async function boot(){
  try{
