@@ -6,6 +6,12 @@
 <title>DKC 3 • Português Brasil</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#fff9df;background:radial-gradient(ellipse at 50% 115%,#197f60,transparent 62%),#082927;font:16px system-ui;min-height:100dvh;display:grid;place-items:center}main{width:min(92%,460px);padding:28px 10px;text-align:center}small{font:700 12px monospace;letter-spacing:3px;color:#85edb2}h1{font:1000 clamp(36px,10vw,58px)/.97 system-ui;letter-spacing:-2px;margin:24px 0 16px;text-shadow:0 4px #07201a}em{color:#ffcf4c}p{color:#c4dcd3;line-height:1.5;margin:20px auto;max-width:340px}button{font:700 17px system-ui;cursor:pointer;background:none;color:inherit;border:none;padding:14px}#play{background:#ffd451;color:#172b1f;width:100%;border-radius:15px;box-shadow:0 5px #be7826}#play:active{transform:translateY(3px)}#hint{font-size:14px}#stage{position:fixed;inset:0;background:black}#game{width:100%;height:100%}#back{position:fixed;top:6px;left:6px;font-size:13px;border-radius:20px;background:#122620cc;padding:8px 14px;z-index:9999}svg{width:102px;display:block;margin:0 auto 18px}@media(max-height:490px){svg{display:none}main{padding:8px}h1{font-size:32px;margin:10px}p{margin:10px auto}br{display:none}}
+#game.flat{display:grid;place-items:center}#game.flat canvas{width:min(100vw,133.33dvh);height:auto;max-height:100dvh;image-rendering:pixelated}
+#pads{position:absolute;inset:0;pointer-events:none;touch-action:none;user-select:none}
+#pads button{position:absolute;pointer-events:auto;touch-action:none;background:#153b3dcc;border:2px solid #ffffff66;border-radius:50%;width:var(--u);height:var(--u);padding:0;font-size:calc(var(--u)*.33)}
+#pads{--u:clamp(42px, min(12vw,15dvh),84px)}
+#pads button:active{background:#b54c22}
+@media(orientation:portrait){#game.flat{height:67dvh}}
 </style>
 <main id="home">
 <svg viewBox="0 0 100 78" aria-hidden="true"><path fill="#08201c" d="M12 8h76v10h8v54H4V18h8z"/><path fill="#bed3cc" d="M16 4h68v10h8v52H8V14h8z"/><path fill="#64897e" d="M22 4h56v46H22zM8 55h84v4H8z"/><path fill="#164c41" d="M26 6h48v40H26z"/><text x="50" y="39" font-family="monospace" font-size="37" font-weight="bold" fill="#ffd451" text-anchor="middle">3</text></svg>
@@ -14,6 +20,7 @@
 <p id="msg" role="status">Selecione o arquivo DKC3-PTBR.zip uma vez. Ele fica neste navegador.</p>
 <input type="file" hidden id="file" accept=".sfc,.zip,.smc">
 <button id="play">Escolher jogo</button>
+<label style="display:block;margin-top:20px"><input id="lite" type="checkbox"> Modo compatível (2D)</label>
 <button id="forget" hidden>Remover cópia local</button>
 <p id="hint">Abra o ZIP sem extrair ou escolha o arquivo .sfc. Para jogar, vire o celular de lado.</p>
 </main>
@@ -21,6 +28,7 @@
 <script>
 const $=id=>document.getElementById(id), play=$('play'),file=$('file'),msg=$('msg');
 let rom,db;
+$('lite').checked=!document.createElement('canvas').getContext('webgl2');
 function save(value){
  return new Promise((ok,no)=>{
  const tx=db.transaction('games','readwrite'),s=tx.objectStore('games');
@@ -59,10 +67,37 @@ file.onchange=async()=>{
  finally{play.disabled=false;file.value=''}
 };
 $('back').onclick=()=>location.reload();
+async function flat(){
+ const game=$('game');game.className='flat';game.textContent='Carregando Super Nintendo…';
+ try{
+ let mod;
+ for(const cdn of ['https://cdn.jsdelivr.net/npm/','https://unpkg.com/']){
+ try{mod=await import(cdn+'@wasm-gaming/snes9x-wasm@0.3.1/dist/snes9x/snes9x.sdk.js');break}catch(e){console.warn(e)}
+ }
+ if(!mod)throw Error('Servidor indisponível');
+ game.textContent='';
+ const snes=await new mod.default().options({region:'auto',aspect:'4:3'}).assets({rom:()=>rom.slice(0)}).storage({namespace:'dkc3-ptbr'}).mount(game).start();
+ $('back').onclick=async()=>{await snes.destroy();location.reload()};
+ const pad=document.createElement('div');pad.id='pads';$('stage').append(pad);
+ function key(label,code,side,x,y){
+ const b=document.createElement('button');b.textContent=label;
+ b.style[side]='calc(10px + '+x+' * var(--u))';b.style.bottom='calc(12px + '+y+' * var(--u))';
+ const send=type=>document.dispatchEvent(new KeyboardEvent(type,{key:code==='Enter'?code:code.replace('Key','').toLowerCase(),code,bubbles:true,cancelable:true}));
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);send('keydown')};
+ b.onlostpointercapture=()=>send('keyup');pad.append(b)
+ }
+ for(const [l,c,x,y] of [['↑','ArrowUp',1,2],['←','ArrowLeft',0,1],['↓','ArrowDown',1,0],['→','ArrowRight',2,1],['L','KeyQ',0,3.2]])key(l,c,'left',x,y);
+ for(const [l,c,x,y] of [['X','KeyA',1,2],['A','KeyS',0,1],['B','KeyX',1,0],['Y','KeyZ',2,1],['R','KeyW',0,3.2]])key(l,c,'right',x,y);
+ for(const [label,code,side] of [['Start','Enter','left'],['Select','ShiftRight','right']]){
+ key(label,code,side,0,0);const b=pad.lastChild;b.style[side]='51%';b.style.borderRadius='20px';b.style.fontSize='13px';b.style.width='58px';b.style.height='36px'
+ }
+ }catch(e){console.error(e);game.textContent='Não foi possível iniciar. Verifique sua conexão e tente o outro modo.'}
+}
 play.onclick=()=>{
  if(!rom){file.click();return}
  $('home').hidden=true;$('stage').hidden=false;
  $('stage').requestFullscreen?.().then(()=>screen.orientation.lock('landscape')).catch(()=>{});
+ if($('lite').checked)return flat();
  Object.assign(window,{EJS_player:'#game',EJS_core:'snes',EJS_gameName:'DKC3-PTBR',EJS_gameUrl:URL.createObjectURL(new Blob([rom],{type:'application/octet-stream'})),EJS_language:'pt-BR',EJS_startOnLoaded:true,EJS_pathtodata:'https://cdn.emulatorjs.org/stable/data/'});
  const s=document.createElement('script');s.src=EJS_pathtodata+'loader.js';
  s.onerror=()=>{$('game').innerHTML='<p style="padding-top:70px">O emulador não carregou. Confira a conexão e volte para tentar de novo.</p>'};
