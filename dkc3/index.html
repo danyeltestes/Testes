@@ -11,62 +11,37 @@
 #pads button{position:absolute;pointer-events:auto;touch-action:none;background:#153b3dcc;border:2px solid #ffffff66;border-radius:50%;width:var(--u);height:var(--u);padding:0;font-size:calc(var(--u)*.33)}
 #pads{--u:clamp(42px, min(12vw,15dvh),84px)}
 #pads button:active{background:#b54c22}
-@media(orientation:portrait){#game.flat{height:67dvh}}
+@media(orientation:portrait){#game.flat{height:60dvh}}
 </style>
 <main id="home">
 <svg viewBox="0 0 100 78" aria-hidden="true"><path fill="#08201c" d="M12 8h76v10h8v54H4V18h8z"/><path fill="#bed3cc" d="M16 4h68v10h8v52H8V14h8z"/><path fill="#64897e" d="M22 4h56v46H22zM8 55h84v4H8z"/><path fill="#164c41" d="M26 6h48v40H26z"/><text x="50" y="39" font-family="monospace" font-size="37" font-weight="bold" fill="#ffd451" text-anchor="middle">3</text></svg>
 <small>SUPER NINTENDO • PT-BR</small>
 <h1>Donkey Kong<br> Country <em>3</em></h1>
-<p id="msg" role="status">Selecione o arquivo DKC3-PTBR.zip uma vez. Ele fica neste navegador.</p>
-<input type="file" hidden id="file" accept=".sfc,.zip,.smc">
-<button id="play">Escolher jogo</button>
-<label style="display:block;margin-top:20px"><input id="lite" type="checkbox"> Modo compatível (2D)</label>
-<button id="forget" hidden>Remover cópia local</button>
-<p id="hint">Abra o ZIP sem extrair ou escolha o arquivo .sfc. Para jogar, vire o celular de lado.</p>
-</main>
-<section id="stage" hidden><div id="game"></div><button id="back">‹ Voltar</button></section>
+<p id="msg" role="status">Carregando o jogo…</p>
+<button id="play" hidden onclick="location.reload()">Tentar novamente</button></main>
+<section id="stage" hidden><div id="game"></div><button id="back">Tela cheia</button></section>
 <script>
-const $=id=>document.getElementById(id), play=$('play'),file=$('file'),msg=$('msg');
-let rom,db;
-$('lite').checked=!document.createElement('canvas').getContext('webgl2');
-function save(value){
- return new Promise((ok,no)=>{
- const tx=db.transaction('games','readwrite'),s=tx.objectStore('games');
- if(value)s.put(value,'pt');else s.delete('pt');
- tx.oncomplete=ok;tx.onabort=no;
- })
-}
-function ready(saved){
- play.textContent='▶  Jogar';$('forget').hidden=!saved;
- msg.textContent=saved?'Jogo pronto neste navegador.':'Jogo pronto para esta sessão.';
- $('hint').textContent='Use START para começar. Se aparecer a escolha de idioma, selecione English para jogar em português.';
-}
-try{
- const req=indexedDB.open('dkc3-ptbr',1);
- req.onupgradeneeded=()=>req.result.createObjectStore('games');
- req.onsuccess=()=>{db=req.result;const read=db.transaction('games').objectStore('games').get('pt');read.onsuccess=()=>{if(read.result&&!rom){rom=read.result;ready(true)}}}
-}catch{}
-$('forget').onclick=async()=>{await save(null);location.reload()};
-file.onchange=async()=>{
- const f=file.files[0];if(!f)return;
- play.disabled=true;msg.textContent='Verificando o jogo…';
+const $=id=>document.getElementById(id);
+let rom;
+$('back').onclick=async()=>{try{if(document.fullscreenElement){await document.exitFullscreen()}else{await $('stage').requestFullscreen();await screen.orientation.lock('landscape')}}catch{}};
+document.onfullscreenchange=()=>$('back').textContent=document.fullscreenElement?'Sair da tela cheia':'Tela cheia';
+async function boot(){
  try{
- if(f.size>5000000)throw Error();
- let b=await f.arrayBuffer(),v=new DataView(b);
- if(v.getUint32(0,true)===0x04034b50){
- const start=30+v.getUint16(26,true)+v.getUint16(28,true);
- if(v.getUint32(22,true)!==4194304)throw Error();
- const part=f.slice(start,start+v.getUint32(18,true));
- b=v.getUint16(8,true)===0?await part.arrayBuffer():await new Response(part.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
- }
- if(b.byteLength===4194816)b=b.slice(512);
- const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
- if(hash!=='1d0abe53c2bdedd323c59842e7c59a925244f53ec68abbe598321ae6de8f6de0')throw Error();
- rom=b;try{await save(b);ready(true)}catch{ready(false)}
- }catch{msg.textContent='Escolha DKC3-PTBR.zip da conversa ou extraia o ZIP e selecione DKC3-PTBR.sfc.'}
- finally{play.disabled=false;file.value=''}
-};
-$('back').onclick=()=>location.reload();
+ let k=location.hash.slice(1);
+ if(!k)try{k=localStorage.getItem('dkc3-v2')}catch{}
+ if(!k){$('msg').textContent='Abra o link completo da conversa para iniciar o jogo.';return}
+ const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(k.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+ const res=await fetch('./jogo.bin');
+ if(!res.ok)throw Error('Download');
+ const bytes=new Uint8Array(await res.arrayBuffer());
+ const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
+ rom=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+ if(rom.byteLength!==4194304)throw Error('Arquivo incompleto');
+ try{localStorage.setItem('dkc3-v2',k)}catch{}
+ $('home').hidden=true;$('stage').hidden=false;
+ await flat();
+ }catch(e){console.error(e);$('msg').textContent='Falha ao carregar. Confira sua conexão e abra o link completo.';$('play').hidden=false}
+}
 async function flat(){
  const game=$('game');game.className='flat';game.textContent='Carregando Super Nintendo…';
  try{
@@ -77,7 +52,7 @@ async function flat(){
  if(!mod)throw Error('Servidor indisponível');
  game.textContent='';
  const snes=await new mod.default().options({region:'auto',aspect:'4:3'}).assets({rom:()=>rom.slice(0)}).storage({namespace:'dkc3-ptbr'}).mount(game).start();
- $('back').onclick=async()=>{await snes.destroy();location.reload()};
+ window.addEventListener('pagehide',()=>snes.pause('hidden'));window.addEventListener('pageshow',()=>snes.resume('hidden'));
  const pad=document.createElement('div');pad.id='pads';$('stage').append(pad);
  function key(label,code,side,x,y){
  const b=document.createElement('button');b.textContent=label;
@@ -91,16 +66,7 @@ async function flat(){
  for(const [label,code,side] of [['Start','Enter','left'],['Select','ShiftRight','right']]){
  key(label,code,side,0,0);const b=pad.lastChild;b.style[side]='51%';b.style.borderRadius='20px';b.style.fontSize='13px';b.style.width='58px';b.style.height='36px'
  }
- }catch(e){console.error(e);game.textContent='Não foi possível iniciar. Verifique sua conexão e tente o outro modo.'}
+ }catch(e){console.error(e);game.textContent='Não foi possível iniciar. Verifique sua conexão e recarregue a página.'}
 }
-play.onclick=()=>{
- if(!rom){file.click();return}
- $('home').hidden=true;$('stage').hidden=false;
- $('stage').requestFullscreen?.().then(()=>screen.orientation.lock('landscape')).catch(()=>{});
- if($('lite').checked)return flat();
- Object.assign(window,{EJS_player:'#game',EJS_core:'snes',EJS_gameName:'DKC3-PTBR',EJS_gameUrl:URL.createObjectURL(new Blob([rom],{type:'application/octet-stream'})),EJS_language:'pt-BR',EJS_startOnLoaded:true,EJS_pathtodata:'https://cdn.emulatorjs.org/stable/data/'});
- const s=document.createElement('script');s.src=EJS_pathtodata+'loader.js';
- s.onerror=()=>{$('game').innerHTML='<p style="padding-top:70px">O emulador não carregou. Confira a conexão e volte para tentar de novo.</p>'};
- document.body.append(s)
-}
+boot();
 </script></html>
