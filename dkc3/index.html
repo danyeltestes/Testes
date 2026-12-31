@@ -35,6 +35,31 @@ svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke
 #deck{--edge:4vw;--u:min(42vw,29dvh,245px);--base:max(10dvh,55px);align-items:start}
 #screen{width:min(98vw,(100dvh - var(--base) - var(--u) - 82px)*1.333);margin-top:max(1.5dvh,env(safe-area-inset-top))}.upper{bottom:calc(var(--base) + var(--u) + 2.5dvh)}.lower{bottom:max(2.5dvh,env(safe-area-inset-bottom))}}
 @media(orientation:landscape) and (max-aspect-ratio: 17/10){#deck{--u:min(19vw,220px);--edge:1.8vw;--base:24%}.lower{bottom:8%}}
+</style><link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon192.png"><link rel="apple-touch-icon" href="./icon192.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+#profile{position:absolute;top:max(8px,env(safe-area-inset-top));left:var(--edge);width:var(--u);display:flex;align-items:center;justify-content:center;gap:7px;color:#eff3ff;background:#0b111cde;box-shadow:inset 0 0 0 1px #ffffff26;border-radius:22px;min-height:35px;font-size:12px}
+#profile:before{content:"";height:8px;width:8px;background:var(--status,#95a6bb);border-radius:50%}
+#shade{position:absolute;inset:0;background:#050914ab;display:grid;place-items:center;z-index:20;padding:10px;touch-action:pan-y}
+#panel,#panel *{touch-action:pan-y}
+#panel{width:min(94vw,404px);max-height:94dvh;overflow:auto;padding:20px;border:1px solid #ffffff26;border-radius:24px;background:linear-gradient(140deg,#233147,#101824 72%);box-shadow:0 20px 64px #0009;scrollbar-width:thin}
+#brand{display:flex;gap:13px;align-items:center;margin-bottom:14px}
+#brand img{border-radius:16px;width:56px;height:56px}
+#brand small{color:#7ae3bf;font:700 10px system-ui;letter-spacing:2px}
+#panel h2{font:850 23px/1.15 system-ui;margin:3px 0 0;letter-spacing:-.6px}
+#info,#hint8{font:450 14px/1.4 system-ui;color:#d6e3f1;overflow-wrap:anywhere;margin:8px 0 14px}
+#hint8{font-size:12px;color:#aec2d6;margin:12px 0 0}
+#actions{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+#actions button{min-height:43px;border-radius:13px;grid-column:span 2;font:700 14px system-ui;padding:8px 10px;background:#ffffff10;box-shadow:inset 0 0 0 1px #ffffff14}
+#actions .main{background:#ffcf59;color:#30230d}
+#actions .google{background:#fff;color:#142132}
+#actions .half{grid-column:span 1;font-size:13px}
+#actions button:active{filter:brightness(.84)}
+#actions button:disabled{opacity:.6}
+#toast{position:absolute;bottom:9px;padding:7px 14px;border-radius:25px;color:#fff;background:#090e1ae8;font-size:12px;pointer-events:none;text-align:center;max-width:64%}
+@media(orientation:portrait){#profile{left:50%;transform:translateX(-50%);top:auto;bottom:calc(var(--base) + var(--u) + 2.5dvh);width:90px;z-index:2}#deck .upper{width:calc(var(--u) - 46px)}#toast{bottom:14dvh}}
+@media(max-height:450px){#panel{padding:14px 18px}#brand{margin-bottom:6px}#brand img{width:42px;height:42px;border-radius:12px}#panel h2{font-size:20px}#actions button{min-height:37px}#info{margin:6px 0 10px;font-size:13px}#actions{gap:6px}#hint8{margin-top:8px}}
 </style>
 <div id="deck">
 <div id="screen"><canvas id="video" width="256" height="224"></canvas><div id="loading"><strong>DKC 3</strong><span id="msg">Preparando o jogo…</span><button id="play" hidden onclick="location.reload()">Tentar novamente</button></div><div id="notice" hidden>Toque na tela ou aperte START</div></div>
@@ -43,7 +68,10 @@ svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke
 <div id="pad" aria-label="Direcional"><button data-k="4" class="top" aria-label="Cima">▲</button><button data-k="5" class="bottom" aria-label="Baixo">▼</button><button data-k="6" class="left" aria-label="Esquerda">◀</button><button data-k="7" class="right" aria-label="Direita">▶</button></div>
 <div id="face"><button data-k="9" class="top">X</button><button data-k="1" class="left">Y</button><button data-k="0" class="bottom">B</button><button data-k="8" class="right">A</button></div>
 <div class="row l lower"><button data-k="2">SELECT</button></div><div class="row r lower"><button data-k="3">START</button></div>
-</div><script>
+<button id="profile" aria-label="Conta e progresso">☰ Menu</button><div id="toast" hidden role="status"></div>
+<div id="shade" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading8">
+<div id="brand"><img alt="" src="./icon192.png"><div><small>DKC 3 • BRASIL</small><h2 id="heading8"></h2></div></div>
+<div id="info" role="status"></div><div id="actions"></div><div id="hint8"></div></section></div></div><script>
 let rom,m,frame=0,fps=60,img;
 const $=id=>document.getElementById(id);
 function step(bits,skip){
@@ -87,12 +115,12 @@ function update(){
  let next=0;
  for(const t of touches.values())next|=t.bits;
  for(const k of keys)next|=1<<k;
- queued|=next&~mask;mask=next;
+ if(next)active=true;queued|=next&~mask;mask=next;
  buttons.forEach(b=>b.classList.toggle('on',!!(mask&(1<<b.dataset.k))));
  if(hold&&(mask&0x30b))begin()
 }
 function begin(){
- if(!hold)return;
+ if(!hold||paused)return;active=true;
  hold=false;$('notice').hidden=true;clock=0;acc=0;queued=0;startFrames=6;unlock()
 }
 $('screen').addEventListener('pointerdown',begin);
@@ -111,7 +139,7 @@ function move(e){
 }
 $('deck').onpointerdown=e=>{
  const b=e.target.closest('[data-k]'),pad=e.target.closest('#pad');
- if(!b&&!pad)return;
+ if(paused||(!b&&!pad))return;
  e.preventDefault();const bit=b?1<<b.dataset.k:0;
  touches.set(e.pointerId,{pad,face:e.target.closest('#face'),bits:bit,first:bit});
  $('deck').setPointerCapture(e.pointerId);move(e);unlock();
@@ -120,7 +148,7 @@ $('deck').onpointermove=move;
 function end(e){if(touches.delete(e.pointerId))update()}
 for(const n of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(n,end,true);
 for(const type of ['keydown','keyup'])window.addEventListener(type,e=>{
- const k=keylist.indexOf(e.code);if(k<0)return;e.preventDefault();if(e.repeat)return;
+ if(paused)return;const k=keylist.indexOf(e.code);if(k<0)return;e.preventDefault();if(e.repeat)return;
  if(type==='keydown'){keys.add(k);unlock()}else keys.delete(k);update()
 });
 function clearInput(){keys.clear();touches.clear();update();queued=0;clock=0}
@@ -133,13 +161,198 @@ function audio(n){
  for(let ch=0;ch<2;ch++){const out=b.getChannelData(ch);for(let i=0;i<len;i++)out[i]=a[p+i*2+ch]/32768}
  const src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(audioTime);audioTime+=len/44100
 }
-let lastSave='';
-const slot='dkc3.sram.v1';
-function save(){
- if(!m||frame<=1500)return;
- try{const p=m._s9xwasm_sram_ptr(),n=m._s9xwasm_sram_size();if(!p||!n)return;
- const val=btoa(String.fromCharCode(...m.HEAPU8.subarray(p,p+n)));if(val!==lastSave){localStorage.setItem(slot,val);lastSave=val}}catch{}
+let sdk,auth,db,user,record,ref8,installEvent,paused=true,playing=false,active=false,busy=false,bannerTimer,cloudError='',uid='',checkpointing=false,launched=false,frameSaved=0;
+const guestKey='dkc3.sram.v1',accountKey=id=>'dkc3.v8.'+(id||'guest');
+let slot=guestKey,lastSave='',conflict=null;
+const el=id=>document.getElementById(id);
+const put=(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}};
+const read=k=>{try{return localStorage.getItem(k)}catch{return null}};
+function local(id){
+ try{const x=JSON.parse(read(accountKey(id)));if(x?.sram)return x}catch{}
+ const sram=!id&&read(guestKey);
+ return {sram:sram||'',state:'',rev:0,time:0,dirty:false}
 }
+function date8(x){return x?.time?new Date(x.time).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'partida local'}
+function tell(t){
+ clearTimeout(bannerTimer);el('toast').textContent=t;el('toast').hidden=false;
+ bannerTimer=setTimeout(()=>el('toast').hidden=true,3200)
+}
+function status8(){
+ const color=cloudError||conflict?'#ff9a80':!uid?'#99acbe':busy||record?.dirty?'#ffcb58':'#68e6af';
+ el('profile').style.setProperty('--status',color)
+}
+function dialog(title,text,actions,hint=''){
+ paused=true;clearInput();el('shade').hidden=false;el('heading8').textContent=title;
+ el('info').textContent=text;el('hint8').textContent=hint;
+ const box=el('actions');box.replaceChildren();
+ for(const item of actions.filter(Boolean)){
+  const [label,fn,style='']=item,b=document.createElement('button');
+  b.textContent=label;b.className=style;b.disabled=!fn;b.onclick=()=>{if(fn)fn()};box.append(b)
+ }
+ el('panel').scrollTop=0
+}
+function close8(){el('shade').hidden=true;clearInput();paused=false;clock=0;acc=0}
+function store8(){
+ const ok=put(accountKey(uid),JSON.stringify(record));
+ if(!uid&&record.sram)put(guestKey,record.sram);
+ if(!ok)tell('Sem espaço para guardar a cópia local.');
+ status8();return ok
+}
+function currentSram(){
+ const p=m._s9xwasm_sram_ptr(),n=m._s9xwasm_sram_size();
+ return btoa(String.fromCharCode(...m.HEAPU8.subarray(p,p+n)))
+}
+function save(){
+ if(!playing||frame<=1500||!record||checkpointing||conflict)return;
+ const val=currentSram();if(val===lastSave)return;
+ lastSave=val;record={...record,sram:val,state:"",time:Date.now(),dirty:true};store8();sync8()
+}
+function b64(a){let s='';for(let i=0;i<a.length;i+=16384)s+=String.fromCharCode(...a.subarray(i,i+16384));return btoa(s)}
+const bytes8=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+async function checkpoint(manual=false){
+ if(!playing||hold||!m||checkpointing||conflict||frame<=1500)return;
+ if(!manual&&(!active||frame-frameSaved<600))return;
+ checkpointing=true;
+ try{
+ const n=m._s9xwasm_state_size(),p=m._s9xwasm_state_save();if(!p||!n||n>2100000)throw Error();
+ const data=m.HEAPU8.slice(p,p+n),sram=currentSram(),at=frame;
+ const z=new Blob([data]).stream().pipeThrough(new CompressionStream('gzip'));
+ const state=b64(new Uint8Array(await new Response(z).arrayBuffer()));
+ if(conflict)return;
+ record={...record,sram,state,time:Date.now(),dirty:true};frameSaved=at;active=false;lastSave=sram;
+ const ok=store8();if(manual&&ok)tell(uid?'Ponto salvo. Enviando…':'Ponto salvo no aparelho.');
+ }catch{tell('Falha no ponto de retomada. Use a gruta para salvar.')}
+ finally{checkpointing=false}
+ await sync8()
+}
+async function resume8(){
+ if(!record.state||!m)return;
+ try{
+ const stream=new Blob([bytes8(record.state)]).stream().pipeThrough(new DecompressionStream('gzip'));
+ const data=new Uint8Array(await new Response(stream).arrayBuffer());
+ if(!data.length||data.length>2100000)throw Error();
+ const ptr=m._malloc(data.length);let ok;
+ try{m.HEAPU8.set(data,ptr);ok=m._s9xwasm_state_load(ptr,data.length)}finally{m._free(ptr)}
+ if(!ok)throw Error();
+ const sv=bytes8(record.sram);
+ if(sv.length===m._s9xwasm_sram_size())m.HEAPU8.set(sv,m._s9xwasm_sram_ptr());
+ lastSave=currentSram();startFrames=0;hold=false;frame=1501;frameSaved=frame;el('notice').hidden=true;
+ close8();unlock()
+ }catch{menu8('Não foi possível retomar este ponto. A partida da gruta continua disponível.')}
+}
+function same8(a,b){return a.sram===b?.sram&&a.state===b?.state}
+async function sync8(){
+ if(!uid||!ref8||!record.dirty||!record.sram||busy||conflict)return;
+ if(!navigator.onLine){cloudError='Sem internet. Cópia local pendente.';status8();return}
+ busy=true;status8();
+ const sent=record,rev=sent.rev+1;
+ try{
+ if(auth.currentUser?.uid!==uid)throw Error();
+ await sdk.set(ref8,{sram:sent.sram,state:sent.state||'',rev,time:sdk.serverTimestamp()});
+ record={...record,rev,dirty:record!==sent};cloudError='';store8();
+ }catch(e){
+ cloudError='Cópia local pendente. Tente sincronizar novamente.';
+ try{
+ const remote=(await sdk.get(ref8)).val();
+ if(remote&&remote.rev!==record.rev){
+ if(same8(sent,remote)){record={...record,rev:remote.rev,dirty:record!==sent};cloudError='';store8()}
+ else {conflict=remote;cloudError='Existe outra versão na nuvem.'}
+ }
+ }catch{}
+ }finally{
+ busy=false;status8();
+ if(conflict)resolve8();
+ else if(record.dirty&&!cloudError)sync8();
+ else if(!el('shade').hidden&&el('heading8').textContent==='Minha partida')menu8()
+ }
+}
+function resolve8(){
+ const remote=conflict;
+ const choose=async useCloud=>{
+ if(!put(accountKey(uid)+'.backup',JSON.stringify(useCloud?record:remote)))return tell('Libere espaço antes de escolher uma cópia.');
+ if(useCloud){playing=false;record={...remote,dirty:false};store8();location.reload()}
+ else{record={...record,rev:remote.rev,dirty:true};conflict=null;store8();if(!launched)return launch8();menu8();await sync8()}
+ };
+ dialog('Qual partida manter?','O progresso mudou em outro aparelho. Escolha qual versão usar nos dois.',[
+ ['Nuvem • '+date8(remote),()=>choose(true),'main'],['Este aparelho • '+date8(record),()=>choose(false)]
+ ],'Uma cópia da outra versão será guardada neste navegador.')
+}
+async function connect8(){
+ const root='https://www.gstatic.com/firebasejs/11.10.0/';
+ const [app,a,d]=await Promise.all(['app','auth','database'].map(n=>import(root+'firebase-'+n+'.js')));
+ sdk={...a,...d};const project=app.initializeApp({apiKey:'AIzaSyDf3hfpgQIDcUVy9wuV185qDO_flPZDyIU',authDomain:'dkc3-brasil.firebaseapp.com',projectId:'dkc3-brasil',appId:'1:805473966536:web:2abea4b46f126b654d48fd',databaseURL:'https://dkc3-brasil-default-rtdb.firebaseio.com'},'dkc3');
+ auth=a.getAuth(project);db=d.getDatabase(project);await auth.authStateReady();return auth.currentUser
+}
+const connected=connect8();connected.catch(()=>{});
+const timed=(p,ms=8500)=>Promise.race([p,new Promise((_,reject)=>setTimeout(()=>reject(Error('tempo')),ms))]);
+async function login8(){
+ if(!auth&&playing){menu8('Reabra o jogo com internet para entrar.');return}if(!auth){dialog('Conectando…','Preparando o login Google.',[['Jogar sem conta',guest8]]);try{await timed(connected);if(!launched)welcome8()}catch{if(!launched)welcome8('Sem conexão com o Google. Reabra o app quando estiver online.')}return}
+ try{
+ const provider=new sdk.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
+ const p=sdk.signInWithPopup(auth,provider);
+ dialog('Login Google','Escolha sua conta na janela do Google.',[]);
+ await p;
+ if(playing)save();put("dkc3.guest","no");
+ playing=false;location.reload()
+ }catch(e){const t=e.code==='auth/popup-blocked'?'Permita pop-ups para entrar com o Google.':'Login não concluído. Tente novamente ou jogue sem conta.';if(playing)menu8(t);else welcome8(t)}
+}
+async function logout8(){
+ if(checkpointing||busy||record.dirty){menu8('Aguarde a sincronização antes de sair.');sync8();return}
+ playing=false;try{await sdk.signOut(auth);location.reload()}catch{playing=true;menu8('Não foi possível sair. Tente novamente.')}
+}
+function welcome8(text='Entre para levar sua partida de um celular para outro.'){
+ dialog('Sua aventura',text,[['Entrar com Google',login8,'google'],['Jogar sem conta',guest8],installAction()], 'Sem login, o progresso fica apenas neste navegador.')
+}
+function guest8(){if(launched)return;put('dkc3.guest','yes');record=local('');launch8()}
+async function account8(u){
+ if(launched)return;
+ user=u;uid=u.uid;record=local(uid);slot=accountKey(uid);ref8=sdk.ref(db,'saves/'+uid);
+ dialog('Buscando partida…','Conferindo o progresso desta conta.',[]);
+ try{
+ const remote=(await timed(sdk.get(ref8))).val();
+ if(remote){
+ if(record.dirty&&record.rev!==remote.rev&&!same8(record,remote)){conflict=remote;return resolve8()}
+ if(!record.dirty||same8(record,remote)){record={...remote,dirty:false};store8()}
+ }else if(!record.sram){
+ const old=local('');
+ if(old.sram){
+ return dialog('Trazer partida local?','Encontramos progresso neste navegador. Você pode copiá-lo para '+u.email+'.',[
+ ['Usar partida local',()=>{record={...old,rev:0,dirty:true};store8();launch8()},'main'],['Começar do zero',launch8]
+ ],'Sua cópia sem conta continuará separada.')
+ }
+ }
+ }catch{cloudError='Sem resposta da nuvem. As alterações ficam neste aparelho até reconectar.'}
+ launch8()
+}
+function launch8(){
+ if(launched)return;launched=true;el('shade').hidden=true;status8();sync8();boot()
+}
+function installAction(){return installEvent&&['Instalar aplicativo',async()=>{const event=installEvent;installEvent=null;await event.prompt();await event.userChoice;playing?menu8():welcome8()}]}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;if(!launched&&el('heading8').textContent==='Sua aventura')welcome8()});
+function menu8(text){
+ if(conflict)return resolve8();
+ if(!playing)return;
+ const stat=uid?(cloudError||(busy||record.dirty?'Sincronizando…':record.rev?'Sincronizado • '+date8(record):'Pronto para sincronizar')):'Somente neste aparelho';
+ dialog('Minha partida',text||((user?.email?user.email+' · ':'')+stat),[
+ [hold?'Ir ao título':'Voltar ao jogo',close8,'main'],
+ !hold&&['Salvar agora',checkpointing?null:async()=>{dialog('Salvando…','Guardando este ponto.',[]);const saving=checkpoint(true);await timed(saving,4500).catch(()=>{});if(!conflict)menu8()},'half'],
+ record.state&&['Retomar • '+date8(record),()=>{if(hold||confirm('Voltar ao último ponto salvo?'))resume8()},hold?'':'half'],
+ uid?['Sincronizar',busy?null:async()=>{if(!record.dirty&&record.sram){record.dirty=true;store8()}await sync8();if(!conflict)menu8()},'half']:['Entrar com Google',login8,'google'],
+ uid&&['Sair da conta',logout8,'half'],installAction()
+ ],'Salvamento automático a cada 90 s de jogo. Antes de trocar de celular, salve agora e confira se aparece “Sincronizado”.')
+}
+el('profile').onclick=()=>menu8();
+window.addEventListener('online',()=>{if(playing)sync8()});
+async function start8(){
+ if(location.hash.length>20){put('dkc3-v2',location.hash.slice(1));if(read('dkc3-v2')===location.hash.slice(1))history.replaceState(null,'',location.pathname+location.search)}
+ if(matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches)try{screen.orientation.lock('landscape').catch(()=>{})}catch{}
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
+ let u;try{u=await timed(connected,5500)}catch{}
+ if(u)return account8(u);
+ if(read('dkc3.guest')==='yes')return guest8();
+ welcome8()
+}
+
 window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{clearInput();if(document.hidden)save()});
 let dirty=false;
 function paint(){
@@ -148,7 +361,7 @@ function paint(){
 }
 function tick(){
  const now=performance.now();
- if(document.hidden||hold){clock=0;return}
+ if(document.hidden||hold||paused){clock=0;return}
  acc+=clock?Math.min(180,now-clock)*fps/1000:1;clock=now;
  let count=Math.min(10,Math.floor(acc));if(!count)return;acc-=count;
  while(count--){
@@ -160,9 +373,9 @@ function tick(){
 async function flat(){
  await init();
  const n=m._s9xwasm_sram_size(),addr=m._s9xwasm_sram_ptr();
- try{const val=localStorage.getItem(slot);
+ try{const val=record.sram;
  if(val){const data=Uint8Array.from(atob(val),c=>c.charCodeAt(0));if(data.length===n)m.HEAPU8.set(data,addr)}
- else{const root=await navigator.storage.getDirectory(),dir=await (await root.getDirectoryHandle('snes9x')).getDirectoryHandle('dkc3-ptbr'),file=await (await dir.getFileHandle('sram.bin')).getFile();if(file.size===n)m.HEAPU8.set(new Uint8Array(await file.arrayBuffer()),addr)}
+ else if(!uid){const root=await navigator.storage.getDirectory(),dir=await (await root.getDirectoryHandle('snes9x')).getDirectoryHandle('dkc3-ptbr'),file=await (await dir.getFileHandle('sram.bin')).getFile();if(file.size===n)m.HEAPU8.set(new Uint8Array(await file.arrayBuffer()),addr)}
  }catch{}
  m._s9xwasm_reset();
  $('video').style.visibility='hidden';
@@ -172,7 +385,7 @@ async function flat(){
   await new Promise(resolve=>setTimeout(resolve,0))
  }
  draw();$('video').style.visibility='visible';hold=true;queued=0;$('notice').hidden=false;
- $('loading').hidden=true;requestAnimationFrame(paint);setInterval(tick,8);setInterval(save,5000)
+ $('loading').hidden=true;requestAnimationFrame(paint);setInterval(tick,8);setInterval(save,5000);lastSave=currentSram();playing=true;paused=false;frameSaved=frame;setInterval(()=>checkpoint(false),90000);if(record.state)menu8();else if(cloudError)tell(cloudError)
 }
 async function boot(){
  try{
@@ -192,4 +405,4 @@ async function boot(){
  }catch(e){console.error(e.name,e.message);$('msg').textContent='Falha ao carregar. Confira sua conexão e abra o link completo.';$('play').hidden=false}
 }
 
-boot();</script></html>
+start8();</script></html>

@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "DKC 3 Brasil",
+  "short_name": "DKC 3",
+  "lang": "pt-BR",
+  "start_url": "./?app=8",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "theme_color": "#0d121b",
+  "background_color": "#0d121b",
+  "icons": [
+    {
+      "src": "icon192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
