@@ -100,19 +100,65 @@ svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke
 #toast{position:absolute;bottom:9px;padding:7px 14px;border-radius:25px;color:#fff;background:#090e1ae8;font-size:12px;pointer-events:none;text-align:center;max-width:64%}
 @media(orientation:portrait){#profile{left:50%;transform:translateX(-50%);top:auto;bottom:calc(var(--base) + var(--u) + 2.5dvh);width:90px;z-index:2}#deck .upper{width:calc(var(--u) - 46px)}#toast{bottom:14dvh}}
 @media(max-height:450px){#panel{padding:14px 18px}#brand{margin-bottom:6px}#brand img{width:42px;height:42px;border-radius:12px}#panel h2{font-size:20px}#actions button{min-height:37px}#info{margin:6px 0 10px;font-size:13px}#actions{gap:6px}#hint8{margin-top:8px}}
+@font-face{font-family:Arcade11;src:url("https://cdn.jsdelivr.net/npm/@fontsource/vt323@5.1.1/files/vt323-latin-400-normal.woff2") format("woff2");font-display:swap}
+#deck #social,#radio11{--timber:linear-gradient(#ffcd61 0 3px,#c07830 3px 5px,transparent 5px calc(100% - 5px),#64290e calc(100% - 5px)),repeating-linear-gradient(176deg,#a24f18 0 4px,#b96321 4px 7px,#9e4716 7px 8px,#c87a2c 8px 10px,#ab541d 10px 14px);background:var(--timber);border:3px solid #321708;border-radius:0;color:#ffea57;text-shadow:2px 2px #461703,0 2px #461703;font:22px/1 Arcade11,monospace;box-shadow:0 3px #180904,0 5px 0 #0006}
+#deck #social{inset:auto 7px 9px auto;display:flex;gap:4px;align-items:center;justify-content:center;padding:2px 6px;min-height:33px;max-width:none;font-size:19px;z-index:5}
+#social svg,#radio11 svg{width:24px;height:22px;stroke:none}
+#social:before{content:'';position:absolute;background:#c65025;right:-3px;top:-4px;width:8px;height:8px;box-shadow:0 0 0 2px #381302,inset 2px 2px #fff6}
+#social.live:before{background:#83e92c}
+#social #badge11{position:absolute;top:-15px;left:-5px;background:#ce2d21;color:white;padding:2px 6px;border:2px solid #471504;font:16px/1 Arcade11,monospace}
+#deck #radio11{position:absolute;z-index:18;width:min(94vw,420px);max-height:calc(min(100dvh,var(--visible10,100dvh)) - 18px);padding:7px 9px 10px;display:flex;flex-direction:column;gap:7px;outline:2px solid #edaa48;box-shadow:0 0 0 5px #321608,0 8px #120801,0 16px 30px #000b}
+#radio11:before,#radio11:after{content:'';position:absolute;top:-11px;width:33px;height:26px;left:-10px;pointer-events:none;background:linear-gradient(145deg,#c8e044 0 20%,#739b1b 20% 38%,#388029 38% 55%,#175424 55%);clip-path:polygon(0 42%,10% 42%,10% 22%,26% 22%,26% 9%,73% 9%,73% 20%,100% 20%,100% 40%,59% 40%,59% 55%,72% 55%,72% 80%,48% 80%,48% 61%,35% 61%,35% 85%,17% 85%,17% 100%,4% 100%)}
+#radio11:after{left:auto;right:-10px;transform:scaleX(-1)}
+#radio11 header,#form11{display:flex;gap:8px;align-items:center}
+#radio11 header{padding:0 5px}
+#radio11 header b{font-weight:400;font-size:clamp(18px,5.7vw,26px)}
+#online11{margin-left:auto;color:#ddff83;font-size:17px}
+#radio11 button{background:#3d791a;color:#fffc98;border:2px solid #261201;padding:4px 9px;text-shadow:2px 2px #1c2f0d;box-shadow:inset 0 3px #97c941,inset 0 -3px #174211,0 2px #421907}
+#radio11 #close11{background:#a42817;box-shadow:inset 0 3px #ff9d52,inset 0 -3px #661411,0 2px #421907}
+#radio11 #chatLog{background:repeating-linear-gradient(#23150d 0 3px,#28190f 3px 6px);height:min(35dvh,230px);padding:9px;gap:5px;color:#fedb8d;border-radius:0;border:3px solid #4b210d;box-shadow:inset 0 0 0 2px #100803,0 2px #f8b54e;font-size:20px}
+#radio11 #chatLog p{border-radius:0;padding:4px 9px;background:#3c3019;color:#fff7c8;border-left:4px solid #91cd3f;text-shadow:1px 2px #150a01}
+#radio11 #chatLog p.me{background:#552719;border:0;border-right:4px solid #ffc638}
+#radio11 #chatLog small{font:16px/1 Arcade11,monospace;color:#acf866}
+#radio11 #chatLog p.me small{color:#ffcc41}
+#radio11 #say10{min-width:0;flex:1;background:#fff2be;border:3px solid #47200a;border-radius:0;color:#3d1b0c;font:20px/1 Arcade11,monospace;box-shadow:inset 0 3px #d8a756;padding:5px 8px;user-select:text;-webkit-user-select:text;touch-action:auto}
+#radio11:focus-within{top:8px}
+#radio11 #chatLog,#radio11 #chatLog *{touch-action:pan-y}
+@media(orientation:portrait){#deck #radio11{top:12px}}
+@media(max-height:240px){#radio11 header{height:26px}#radio11 #chatLog{padding:3px}}
+#deck:has(#social:not([hidden])) #toast{font:19px/1 Arcade11,monospace;background:#321c0ef5;color:#ffeb9b;border-radius:0;border:2px solid #da923d;box-shadow:0 0 0 2px #291307,0 4px #120804;bottom:14%;text-shadow:1px 2px #160900;max-width:min(55%,390px)}
+#deck:has(#social:not([hidden])) #profile{font:19px/1 Arcade11,monospace;border-radius:0;background:#321c0ef5;color:#ffeb9b;box-shadow:inset 0 0 0 2px #da923d,0 2px #120804}
 </style>
 <div id="deck">
-<div id="screen"><canvas id="video" width="256" height="224"></canvas><div id="loading"><strong>DKC 3</strong><span id="msg">Preparando o jogo…</span><button id="play" hidden onclick="location.reload()">Tentar novamente</button></div><div id="notice" hidden>Toque na tela ou aperte START</div></div>
+<div id="screen"><canvas id="video" width="256" height="224"></canvas><div id="loading"><strong>DKC 3</strong><span id="msg">Preparando o jogo…</span><button id="play" hidden onclick="location.reload()">Tentar novamente</button></div><button id="social" aria-label="Abrir chat da dupla" hidden>
+<svg viewBox="0 0 25 21" shape-rendering="crispEdges" aria-hidden="true">
+<path fill="#210d09" d="M3 0H22V2H24V4H25V14H23V16H14V18H11V20H8V21H5V16H2V14H0V3H2V1H3Z"/>
+<path fill="#ef9421" d="M3 2H22V4H23V13H21V14H12V16H10V17H7V13H2V4H3Z"/>
+<path fill="#fff2a1" d="M4 2H21V4H22V11H20V12H11V14H9V15H7V12H3V4H4Z"/>
+<path fill="#602a11" d="M5 6H8V9H5ZM11 6H14V9H11ZM17 6H20V9H17Z"/>
+</svg><span>CHAT</span><i id="badge11" hidden></i></button>
+<div id="notice" hidden>Toque na tela ou aperte START</div></div>
 <div class="row l upper"><button data-k="10">L</button><button id="sound" aria-label="Som"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button></div>
 <div class="row r upper"><button id="full" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button><button data-k="11">R</button></div>
 <div id="pad" aria-label="Direcional"><button data-k="4" class="top" aria-label="Cima">▲</button><button data-k="5" class="bottom" aria-label="Baixo">▼</button><button data-k="6" class="left" aria-label="Esquerda">◀</button><button data-k="7" class="right" aria-label="Direita">▶</button></div>
 <div id="face"><button data-k="9" class="top">X</button><button data-k="1" class="left">Y</button><button data-k="0" class="bottom">B</button><button data-k="8" class="right">A</button></div>
 <div class="row l lower"><button data-k="2">SELECT</button></div><div class="row r lower"><button data-k="3">START</button></div>
-<button id="social" hidden></button>
+
 <div id="tools10" hidden><b id="pick10">Arraste um botão</b><input type="range" id="size10" min="65" max="160" step="5" aria-label="Tamanho"><button id="reset10">Padrão</button><button id="done10">OK</button></div>
 <button id="profile" aria-label="Conta e progresso">☰ Menu</button><div id="toast" hidden role="status"></div>
+<aside id="radio11" hidden aria-label="Chat da dupla">
+<header><svg viewBox="0 0 32 26" shape-rendering="crispEdges" aria-hidden="true">
+<path fill="#271307" d="M16 0H22V5H25V9H28V16H25V20H20V23H12V25H3V22H0V18H9V16H14V12H16V7H14V3H16Z"/>
+<path fill="#df730f" d="M16 3H20V6H23V10H26V15H23V19H18V21H11V23H4V21H2V19H13V16H17V12H19V7H16Z"/>
+<path fill="#ffd328" d="M16 4H19V7H22V11H23V14H20V17H16V19H11V21H3V19H9V17H15V14H17V10H18V7H16Z"/>
+<path fill="#ffff98" d="M18 8H20V13H18V15H16V17H13V15H16V12H18Z"/>
+<path fill="#74b62f" d="M16 1H20V5H16Z"/></svg>
+<b>CHAT DA DUPLA</b><small id="online11">Online</small><button id="close11" aria-label="Fechar chat">X</button></header>
+<div id="chatLog" role="log"></div>
+<form id="form11"><input id="say10" maxlength="180" placeholder="Mande uma mensagem…" autocomplete="off" aria-label="Mensagem" enterkeyhint="send"><button>Enviar</button></form>
+</aside>
 <div id="shade" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading8">
-<div id="brand"><img alt="" src="./icon192.png"><div><small>DKC 3 • BRASIL  /  V10</small><h2 id="heading8"></h2></div></div>
+<div id="brand"><img alt="" src="./icon192.png"><div><small>DKC 3 • BRASIL  /  V11</small><h2 id="heading8"></h2></div></div>
 <div id="info" role="status"></div><div id="actions"></div><div id="hint8"></div></section></div></div><script>
 let rom,m,frame=0,fps=60,img;
 const $=id=>document.getElementById(id);
@@ -167,7 +213,7 @@ function begin(){
  if(!hold||paused)return;active=true;
  hold=false;$('notice').hidden=true;clock=0;acc=0;queued=0;startFrames=6;unlock()
 }
-$('screen').addEventListener('pointerdown',begin);
+$('screen').addEventListener('pointerdown',e=>{if(!e.target.closest('#social'))begin()});
 function move(e){
  const t=touches.get(e.pointerId);if(!t)return;
  if(t.pad){
@@ -226,6 +272,7 @@ function status8(){
  el('profile').style.setProperty('--status',color)
 }
 function dialog(title,text,actions,hint=''){
+ if($('radio11')&&!$('radio11').hidden)closeChat11();
  paused=true;clearInput();el('shade').hidden=false;el('heading8').textContent=title;
  el('info').textContent=text;el('hint8').textContent=hint;
  const box=el('actions');box.replaceChildren();
@@ -408,7 +455,7 @@ function paint(){
  if(dirty&&!document.hidden){dirty=false;draw()}
 }
 function tick(){
- if(duo){if(duo.dead||duo.freeze)return;if(!mine10(duo))return mirror9(duo)}
+ if(duo){if(duo.dead||duo.freeze)return;if(!mine10(duo))return mirror9(duo);if(follow11(duo))return}
  const now=performance.now();
  if(document.hidden||hold||paused){clock=0;return}
  acc+=clock?Math.min(180,now-clock)*fps/1000:1;clock=now;
@@ -418,6 +465,7 @@ function tick(){
  const bits=startFrames>0?8:mask|queued;
  if(d&&d.peer){d.out.push(bits);if(d.out.length>=3||bits!==d.prev){flush10(d);d.prev=bits}}
  play10(bits,count);if(startFrames>0)startFrames--;queued=0;
+ if(d&&follow11(d))break;
  }
  dirty=true
 }
@@ -489,11 +537,11 @@ async function lobby9(){
 async function snapshot9(){
  const n=m._s9xwasm_state_size(),p=m._s9xwasm_state_save();if(!p||!n||n>2100000)throw Error();
  const stream=new Blob([m.HEAPU8.slice(p,p+n)]).stream().pipeThrough(new CompressionStream('gzip'));
- const part={sram:currentSram(),hold,startFrames};
+ const part={sram:currentSram(),hold,startFrames,dixie:duo?.dixie};
  part.state=b64(new Uint8Array(await new Response(stream).arrayBuffer()));return JSON.stringify(part)
 }
 async function restore9(raw){
- const s=JSON.parse(raw),z=new Blob([bytes8(s.state)]).stream().pipeThrough(new DecompressionStream('gzip'));
+ const s=JSON.parse(raw);if(s.dixie)duo.dixie=s.dixie;const z=new Blob([bytes8(s.state)]).stream().pipeThrough(new DecompressionStream('gzip'));
  const a=new Uint8Array(await new Response(z).arrayBuffer());if(!a.length||a.length>2100000)throw Error('state');
  const p=m._malloc(a.length);try{m.HEAPU8.set(a,p);if(!m._s9xwasm_state_load(p,a.length))throw Error('state')}finally{m._free(p)}
  const ram=bytes8(s.sram);if(ram.length!==m._s9xwasm_sram_size())throw Error();m.HEAPU8.set(ram,m._s9xwasm_sram_ptr());
@@ -508,7 +556,7 @@ async function enter9(room,op,code){
  if(op)room=(await rpc9(op,{code})).id;
  const x=await rpc9('open',{room});
  if(!x.mine&&x.same)return dialog('Partida em uso','Feche a sala no outro aparelho e aguarde até 24 segundos.',[['Voltar',lobby9]]);
- const d=duo={...x,host:x.mine,peer:'',last:0,remote:false,buttons:0,press:0,seq:0,q:[],out:[],ready:false,lease:Date.now(),savedFrame:-1};
+ const seat=await seat11(room);const d=duo={...x,seat,dixie:seat,host:x.mine,peer:'',last:0,remote:false,buttons:0,press:0,seq:0,q:[],out:[],ready:false,lease:Date.now(),savedFrame:-1};
  $('notice').hidden=true;hold=false;startFrames=0;clearInput();
  if(d.host){
  if(x.point){await restore9(x.point);d.savedFrame=frame}
@@ -519,10 +567,44 @@ async function enter9(room,op,code){
  }
  d.ready=true
  }
- d.point=null;wire9(d);if(d.host)roomMenu9();else wait9();
+ if(d.host)d.ram=locate11();d.point=null;wire9(d);if(d.host)roomMenu9();else wait9();
  }catch(e){fail9(e)}
 }
 function wait9(){dialog('Conectando à dupla','Buscando a tela do outro jogador…',[['Reabrir campanha',()=>location.reload()]])}
+// Find the live WRAM by comparing it to the emulator's RAM block.
+// Never use the address of a stale save buffer as the live view.
+function locate11(){
+ const n=m._s9xwasm_state_size(),p=m._s9xwasm_state_save(),h=m.HEAPU8;
+ const sig=new TextEncoder().encode('RAM:131072:');
+ let at=-1;
+ for(let i=p;i<p+n-131072;i++)if(h[i]===82&&sig.every((b,j)=>h[i+j]===b)){at=i+sig.length;break}
+ if(at<0)return -1;
+ const end=Math.min(p,h.length-131072);
+ for(let i=h.indexOf(h[at]);i>=0&&i<end;i=h.indexOf(h[at],i+1)){
+ if(i===at||h[i+0x5b3]!==h[at+0x5b3]||h[i+1]!==h[at+1])continue;
+ let j=0;while(j<131072&&h[i+j]===h[at+j])j++;
+ if(j===131072)return i
+ }
+ return -1
+}
+function kong11(d){
+ if(!(d.ram>=0))return -1;
+ const h=m.HEAPU8,k=h[d.ram+0x5b5];
+ return k<2&&h[d.ram+0x5b3]===1+k?k:-1
+}
+function myKong11(d){return d.seat===d.dixie?0:1}
+function follow11(d){
+ if(!d.linked||!mine10(d)||d.pending||!d.ready||d.freeze||d.dead||!d.dixie)return false;
+ const k=kong11(d);
+ if(k<0||k===myKong11(d))return false;
+ pass10(d);return true
+}
+function role11(d){return myKong11(d)?'Kiddy':'Dixie'}
+async function seat11(id){
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('duo11/'+id+'/'+token9));
+ return b64(new Uint8Array(hash).slice(0,16))
+}
+
 function mine10(d){return d.host!==d.remote}
 function flush10(d){
  if(!d.peer||!d.out.length)return;
@@ -538,13 +620,17 @@ function drain10(d){
 function pass10(d){
  if(!mine10(d)||!d.linked||d.pending)return;
  flush10(d);
- const offer={t:'handoff',turn:(d.turn||0)+1,epoch:d.epoch,seq:d.seq,hold,startFrames};
+ const offer={t:'handoff',dixie:d.dixie,turn:(d.turn||0)+1,epoch:d.epoch,seq:d.seq,hold,startFrames};
  d.pending=offer;d.turn=offer.turn;d.remote=!d.remote;clearInput();label9();send9(d,offer)
+}
+function swap11(d){
+ if(!mine10(d)||!d.linked||d.pending||!d.other)return;
+ d.dixie=d.dixie===d.seat?d.other:d.seat;d.savedFrame=-1;pass10(d)
 }
 function refresh10(d){
  if(d.dead||!d.peer)return;
  d.pending=null;d.q=[];d.linked=false;
- if(d.host){d.remote=false;receive9(d,{t:'hello',from:d.peer,v:10})}
+ if(d.host){d.remote=false;receive9(d,{t:'hello',from:d.peer,v:11,seat:d.other})}
  else{d.ready=false;wait9();hello9(d)}
 }
 function receive10(d,p){
@@ -553,12 +639,13 @@ function receive10(d,p){
  if(p.t==='handoff'){
  if(p.turn===turn&&mine10(d)){send9(d,{t:'ack',epoch:d.epoch,turn});return}
  if(p.turn!==turn+1||p.seq!==d.seq||mine10(d)||!d.ready)return refresh10(d);
- drain10(d);d.turn=p.turn;d.remote=!d.remote;d.pending=null;
+ drain10(d);if(d.dixie!==p.dixie)d.savedFrame=-1;d.dixie=p.dixie;d.turn=p.turn;d.remote=!d.remote;d.pending=null;
  hold=p.hold;startFrames=p.startFrames;$('notice').hidden=!hold;
  clearInput();clock=acc=0;
  send9(d,{t:'ack',epoch:d.epoch,turn:d.turn});
  if(paused&&$('heading8').textContent.startsWith('Dupla'))close8();
- label9();tell('Sua vez! Você está no controle.');return
+ if(!$('radio11').hidden)closeChat11();
+ label9();tell(role11(d)+' • Sua vez!');return
  }
  if(p.turn!==turn)return;
  if(p.t==='ack'||p.t==='frames'){
@@ -571,10 +658,13 @@ function receive10(d,p){
 }
 function label9(){
  const d=duo;if(!d)return;
- $('profile').textContent=d.pending?'Passando…':d.linked?(mine10(d)?'Sua vez':'Vez do amigo'):'Dupla';
+ $('profile').textContent=d.pending?'Passando…':d.linked?role11(d)+(mine10(d)?' • Sua vez':' • Aguarde'):'Dupla';
  $('profile').style.setProperty('--status',d.linked?'#68e6af':'#ffcf59');
  $('social').hidden=d.dead;
- $('social').textContent=(d.linked?'● Online':d.peer?'Conectando…':'○ Aguardando')+' · Chat'+(d.unread?' ('+d.unread+')':'');
+ $('social').hidden=d.dead||!d.ready;
+ $('badge11').textContent=d.unread||'';$('badge11').hidden=!d.unread;
+ $('online11').textContent=d.linked?'Online':d.peer?'Ligando':'Só você';
+ if(d.dead)closeChat11();
  $('social').classList.toggle('live',!!d.linked)
 }
 function disconnect10(d){
@@ -615,19 +705,20 @@ function stopped9(d){
  if(d.dead)return;d.dead=true;label9();clearInterval(d.renew);clearInterval(d.auto);clearInterval(d.pulse);
  dialog('Sessão encerrada','Reabra a campanha para continuar do último ponto compartilhado.',[['Voltar ao início',()=>location.reload(),'main']])
 }
-function hello9(d){d.attempt=Date.now();send9(d,{t:'hello',v:10})}
+function hello9(d){d.attempt=Date.now();send9(d,{t:'hello',v:11,seat:d.seat})}
 async function receive9(d,p){
  if(d.peer&&p.from!==d.peer)return;
  if(d.host&&p.t==='hello'){
- if(p.v!==10){tell('Peça ao amigo para atualizar para a V10.');return}
+ if(p.v!==11){tell('Peça ao amigo para atualizar para a V11.');return}
  if(d.sending)return;
+ if(p.seat)d.other=p.seat;
  d.linked=false;d.pending=null;d.turn=0;drain10(d);d.remote=false;
  d.last=Date.now();d.peer=p.from;d.code=null;d.sending=true;label9();
  const was=paused;d.freeze=true;
  try{
  const raw=await snapshot9(),n=Math.ceil(raw.length/36000);
  d.out=[];d.seq=0;d.epoch=crypto.randomUUID();
- for(let i=0;i<n;i++)send9(d,{t:'part',i,n,v:raw.slice(i*36000,(i+1)*36000),epoch:d.epoch,r:d.remote,protocol:10});
+ for(let i=0;i<n;i++)send9(d,{t:'part',i,n,v:raw.slice(i*36000,(i+1)*36000),epoch:d.epoch,r:d.remote,seat:d.seat,protocol:11});
  if(was&&paused&&$('heading8').textContent.startsWith('Dupla'))roomMenu9();
  tell('Sincronizando com o amigo…')
  }catch{tell('Falha ao enviar a partida.')}finally{d.freeze=d.sending=false;clock=0}
@@ -637,26 +728,27 @@ async function receive9(d,p){
  d.last=Date.now();
  if(p.t==='chat'&&typeof p.text==='string'){chatLine10(d,p.text.slice(0,180),false);return}
  if(['frames','handoff','ack'].includes(p.t))return receive10(d,p);
- if(p.t==='ask'){tell('Seu amigo pediu o controle. Abra o menu para passar.');return}
- if(p.t==='return'&&!d.host&&mine10(d)){pass10(d);return}
+ if(p.t==='ask'){tell('Seu amigo pediu para inverter os personagens.');return}
+ if(p.t==='return'&&!d.host&&mine10(d)){swap11(d);return}
  if(p.t==='bye')return d.host?disconnect10(d):stopped9(d)
  }
  if(d.host){
  if(!d.peer)return;
  if((p.t==='ready'||(p.t==='pong'&&p.ready&&!d.linked))&&p.epoch===d.epoch){
- d.linked=true;label9();tell('Amigo conectado! Vocês já podem jogar.');
+ d.linked=true;label9();tell('Amigo conectado! Você joga com '+role11(d)+'.');
+ follow11(d);
  if(paused&&$('heading8').textContent.startsWith('Dupla'))roomMenu9()
  }
  if(p.t==='save')save9(d,true).then(ok=>{if(ok)send9(d,{t:'saved',saved:d.saved})});
  return
  }
  if(p.t==='part'){
- if(p.protocol!==10){tell('Atualizem os dois jogos para a V10.');return}
- if(!p.i){d.turn=0;d.out=[];d.pending=null;d.linked=false;d.attempt=Date.now();d.peer=p.from;d.parts=[];d.q=[];d.ready=false;d.epoch=p.epoch;d.seq=0;d.remote=p.r}
+ if(p.protocol!==11){tell('Atualizem os dois jogos para a V11.');return}
+ if(!p.i){d.other=p.seat;d.turn=0;d.out=[];d.pending=null;d.linked=false;d.attempt=Date.now();d.peer=p.from;d.parts=[];d.q=[];d.ready=false;d.epoch=p.epoch;d.seq=0;d.remote=p.r}
  if(p.epoch!==d.epoch||!d.parts)return;
  d.last=Date.now();d.parts[p.i]=p.v;
  if(p.i===p.n-1){
- try{await restore9(d.parts.join(''));if(d.epoch!==p.epoch||d.dead)return;d.ready=d.linked=true;d.parts=null;close8();label9();send9(d,{t:'ready',epoch:d.epoch});tell(d.remote?'Você está no controle':'Conectado • seu amigo começa')}
+ try{await restore9(d.parts.join(''));if(d.epoch!==p.epoch||d.dead)return;d.ram=locate11();d.ready=d.linked=true;d.parts=null;close8();label9();send9(d,{t:'ready',epoch:d.epoch});tell('Conectado • Você joga com '+role11(d))}
  catch{d.peer='';wait9()}
  }
  return
@@ -674,7 +766,7 @@ function mirror9(d){
  while(n--)play10(d.q.shift(),n)
 }
 async function save9(d,force=false){
- if(d.dead||!d.ready||!d.host||hold)return false;
+ if(d.dead||!d.ready||!d.host)return false;if(!mine10(d))drain10(d);if(hold)return false;
  if(d.saving){await d.saving;return d.savedFrame===frame||save9(d,force)}
  if(d.savedFrame===frame)return true;
  const at=frame;
@@ -690,6 +782,7 @@ async function save9(d,force=false){
 }
 async function leave9(d){
  dialog('Saindo da dupla','Guardando o progresso…',[]);
+ if(d.host&&!mine10(d))drain10(d);
  if(d.host&&!hold&&!await save9(d,true)){
  if(d.dead)return;
  if(!confirm('Falha ao salvar. Sair sem guardar as últimas ações?'))return roomMenu9()
@@ -705,11 +798,11 @@ function roomMenu9(){
  dialog('Dupla '+d.id.slice(0,5).toUpperCase(),tag+' · '+stamp9(d.saved),[
  [hold?'Ir ao título':'Voltar ao jogo',()=>{unlock();close8()},'main'],
  invite&&['Copiar código',async()=>{try{await navigator.clipboard.writeText(invite);tell('Código copiado')}catch{prompt('Copie o convite',invite)}}],
- d.linked&&[d.pending?'Passando…':mine10(d)?'Passar controle':d.host?'Pegar controle':'Pedir controle',d.pending?null:()=>{unlock();if(mine10(d))pass10(d);else send9(d,{t:d.host?'return':'ask'});close8()},'duo'],
- ['Chat da dupla',chat10,'half'],['Controles',settings10,'half'],
+ d.linked&&[d.pending?'Passando…':mine10(d)?'Inverter personagens':d.host?'Inverter personagens':'Pedir troca',d.pending?null:()=>{unlock();if(mine10(d))swap11(d);else send9(d,{t:d.host?'return':'ask'});close8()},'duo'],
+ ['Controles',settings10],
  !hold&&[d.host?'Salvar agora':'Pedir para salvar',async()=>{if(!d.host){send9(d,{t:'save'});return close8()}dialog('Salvando…','Guardando a história da dupla.',[]);const ok=await save9(d,true);if(!d.dead){roomMenu9();if(!ok)$('info').textContent='Falha ao salvar. Tente novamente.'}},'half'],
  ['Sair da sala',()=>leave9(d),'half']
- ],'Escolham 1 jogador no jogo e alternem o controle pelo menu. Salvamento a cada 45 s. Sair mantém a sala e a dupla.')
+ ],'Escolham 1 jogador. Cada um controla seu personagem. SELECT ou um golpe que troca o líder passa a vez automaticamente. Salva a cada 45 s.')
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&duo?.host)save9(duo)});
 async function setup9(){
@@ -776,7 +869,7 @@ function settings10(){
  ],'Preferências salvas neste aparelho. A posição dos botões é independente para cada orientação.')
 }
 function guide10(){
- dialog('Guia dos botões','',[['Voltar aos controles',settings10,'main']],'Na história online, escolham 1 jogador. Para entregar a vez ao amigo, use o menu da dupla.');
+ dialog('Guia dos botões','',[['Voltar aos controles',settings10,'main']],'Na dupla, escolham 1 jogador. Quando o personagem ativo muda, o controle acompanha a troca.');
  $('info').innerHTML='<div class="guide"><b>✥</b><span>Andar, nadar e navegar. Para baixo, agachar.</span><b>B</b><span>Pular, confirmar e entrar em fases.</span><b>Y</b><span>Atacar ou segurar para correr e pegar barris. Com Dixie no ar, segure para planar.</span><b>A</b><span>Juntar ou separar a dupla. Use Y para lançar o parceiro.</span><b>X</b><span>Descer do animal ou buzinar no barco.</span><b>L / R</b><span>Com Ellie, puxar ou esguichar água. Com Squitter, girar a teia.</span><b>SELECT</b><span>Alternar os personagens quando os dois estão juntos.</span><b>START</b><span>Iniciar ou pausar a partida.</span><b>♪ / ⛶</b><span>Som e tela cheia.</span></div>'
 }
 function pick10(b){
@@ -796,7 +889,7 @@ function finish10(){
 function chatLine10(d,text,me){
  d.chat??=[];d.chat.push({text,me,time:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});
  if(d.chat.length>70)d.chat.shift();
- if($('chatLog')&&!$('shade').hidden)renderChat10();
+ if(!$('radio11').hidden)renderChat10();
  else if(!me){d.unread=(d.unread||0)+1;label9();tell('Amigo · '+text.slice(0,70))}
 }
 function renderChat10(){
@@ -808,15 +901,22 @@ function renderChat10(){
  if(!box.childElementCount)box.textContent='Conversem aqui durante a partida.';
  box.scrollTop=box.scrollHeight
 }
+function closeChat11(){
+ if($('radio11').hidden)return;
+ $('radio11').hidden=true;$('say10').blur();clearInput();
+ if($('shade').hidden&&!edit10)paused=false
+}
 function chat10(){
- const d=duo;if(!d||d.dead||edit10)return;
- d.unread=0;label9();
- const post=()=>{const box=$('say10'),text=box.value.trim();if(!text)return;
+ const d=duo;if(!d||d.dead||edit10||!d.ready)return;
+ if(!$('radio11').hidden)return closeChat11();
+ d.unread=0;label9();clearInput();paused=true;
+ $('radio11').hidden=false;renderChat10();
+ $('close11').onclick=closeChat11;
+ $('form11').onsubmit=e=>{
+ e.preventDefault();const box=$('say10'),text=box.value.trim();if(!text)return;
  if(!d.online||!d.linked)return tell('Aguarde seu amigo entrar.');
- send9(d,{t:'chat',text});chatLine10(d,text,true);box.value='';box.focus()};
- dialog('Chat da dupla','',[['Voltar ao jogo',()=>{if(d.ready)close8();else wait9()},'half'],['Enviar',post,'half active10']],'Mensagens disponíveis nesta sessão.');
- $('info').innerHTML='<div id="chatLog" role="log"></div><input id="say10" maxlength="180" placeholder="Escreva para seu amigo…" aria-label="Mensagem" enterkeyhint="send">';
- $('say10').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();post()}};renderChat10()
+ send9(d,{t:'chat',text});chatLine10(d,text,true);box.value='';box.focus()
+ };
 }
 function init10(){
  load10();$('social').onclick=chat10;

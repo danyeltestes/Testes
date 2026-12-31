@@ -1,4 +1,4 @@
-const CACHE='dkc3-shell-10.0.0',BASE=new URL('./',self.location.href),core='/npm/@wasm-gaming/snes9x-wasm@0.3.1/dist/snes9x/';
+const CACHE='dkc3-shell-11.0.0',BASE=new URL('./',self.location.href),core='/npm/@wasm-gaming/snes9x-wasm@0.3.1/dist/snes9x/';
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(CACHE);
  await c.addAll(['./index.html','./manifest.webmanifest','./icon192.png','./icon512.png','./jogo.bin?v=4'].map(x=>new Request(new URL(x,BASE),{cache:'reload'})));
